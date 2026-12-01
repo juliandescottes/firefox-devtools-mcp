@@ -27,6 +27,7 @@ import {
   SETTLE_TOOLS,
 } from './utils/changes-report.js';
 import type { PageBaseline } from './firefox/page-diff.js';
+import { buildPageView } from './utils/page-view.js';
 import type { McpToolResponse } from './types/common.js';
 
 type Args = ReturnType<typeof parseArguments>;
@@ -83,7 +84,10 @@ async function appendChanges(
         logError('Error comparing the page after an input action', error);
         return null;
       });
-      if (diff) {
+      const view = diff?.navigated ? await buildPageView(tracked) : null;
+      if (diff?.navigated && view) {
+        lines.push(`- The page loaded ${diff.url}:\n${view}`);
+      } else if (diff) {
         lines.push(...pageLines(diff, filledUids(tool, args)));
       }
     }

@@ -138,7 +138,7 @@ mcpTest.describe('Changes block (MCP)', () => {
       expect(result.text).toBe(`fill ${uid}\n### Changes\n- No visible change on the page.`);
     });
 
-    mcpTest('points to take_snapshot after a click that loads another page', async ({ mcp }) => {
+    mcpTest('shows the page a click loads', async ({ mcp }) => {
       await mcp.callTool('evaluate_script', {
         function: `() => {
           const b = document.createElement('button');
@@ -151,8 +151,9 @@ mcpTest.describe('Changes block (MCP)', () => {
       const result = await mcp.callTool('click_by_uid', { uid: await uidOf(mcp, 'Go') });
 
       expect(result.text).toContain(
-        `### Changes\n- The page loaded ${fixtureUrl('form.html')}. Use take_snapshot to read it.`
+        `### Changes\n- The page loaded ${fixtureUrl('form.html')}:\nPage text:\n`
       );
+      expect(result.text).toMatch(/\nInteractive elements:\nuid=\S+ /);
     });
 
     mcpTest('keeps the page changes short', async ({ mcp }) => {
