@@ -6,6 +6,7 @@ import type { BrowsingContext } from 'webdriver-bidi-protocol';
 import { successResponse, previewExcerpt, truncationFooter } from '../utils/response-helpers.js';
 import { saveOutput } from '../utils/save-output.js';
 import { READINESS_STATES, isReadinessState } from '../firefox/pages.js';
+import { ReadinessState } from '../firefox/bidi.js';
 import {
   defineModule,
   defineToolHandler,
@@ -15,8 +16,75 @@ import {
 import type { McpToolResponse } from '../types/common.js';
 import { ToolArgsOf } from '../types/tool-args.js';
 import { formatPageList } from '../utils/page-list.js';
+import { formatSnapshotTree } from '../firefox/snapshot/formatter.js';
+import type { SnapshotNode } from '../firefox/snapshot/types.js';
+import type { FirefoxDevTools } from '../firefox/index.js';
 
 const DEFAULT_MAX_CONTENT_CHARS = 20_000;
+// What navigate_page and new_page show of the page they loaded.
+const VIEW_TEXT_CHARS = 3000;
+const VIEW_ELEMENTS_CHARS = 2000;
+
+/**
+ * The text of the page and its interactive elements, short enough to come with every
+ * navigation, so that a separate read is usually not needed.
+ */
+async function pageView(
+  firefox: FirefoxDevTools,
+  wait: BrowsingContext.ReadinessState | undefined
+): Promise<string> {
+  if (wait === ReadinessState.None) {
+    return '';
+  }
+  try {
+    const text = (
+      ((await firefox.evaluate(
+        'document.body ? document.body.innerText : document.documentElement.innerText'
+      )) as string | null | undefined) ?? ''
+    ).trim();
+    const snapshot = await firefox.takeSnapshot();
+    const elements: string[] = [];
+    const walk = (node: SnapshotNode) => {
+      if (node.computed?.interactive) {
+        elements.push(
+          formatSnapshotTree({ ...node, children: [] }, 0, { includeAttributes: false }).trim()
+        );
+      }
+      node.children.forEach(walk);
+    };
+    walk(snapshot.json.root);
+
+    const parts = ['Page text:'];
+    if (text.length > VIEW_TEXT_CHARS) {
+      const cut = text.lastIndexOf('\n', VIEW_TEXT_CHARS);
+      parts.push(text.slice(0, cut > 0 ? cut : VIEW_TEXT_CHARS));
+      parts.push(
+        `(cut at ${VIEW_TEXT_CHARS} of ${text.length} characters; get_page_text reads the rest)`
+      );
+    } else {
+      parts.push(text || '(no text)');
+    }
+    parts.push('', 'Interactive elements:');
+    let used = 0;
+    let shown = 0;
+    for (const line of elements) {
+      if (used + line.length + 1 > VIEW_ELEMENTS_CHARS) {
+        break;
+      }
+      parts.push(line);
+      used += line.length + 1;
+      shown++;
+    }
+    if (!elements.length) {
+      parts.push('(none)');
+    } else if (shown < elements.length) {
+      parts.push(`(${elements.length - shown} more; take_snapshot lists them)`);
+    }
+    return '\n\n' + parts.join('\n');
+  } catch {
+    return '';
+  }
+}
 
 const WAIT_DESCRIPTION =
   "When to return: 'none' (navigation started), 'interactive' (DOMContentLoaded), " +
@@ -68,7 +136,8 @@ export const listPagesTool = {
 
 export const newPageTool = {
   name: 'new_page',
-  description: 'Open new tab at URL. Returns tab index.',
+  description:
+    'Open new tab at URL. Returns tab index, the page text and its interactive elements, so a separate read is usually not needed.',
   annotations: {
     readOnlyHint: false,
   },
@@ -87,7 +156,8 @@ export const newPageTool = {
 
 export const navigatePageTool = {
   name: 'navigate_page',
-  description: 'Navigate selected tab to URL.',
+  description:
+    'Navigate selected tab to URL. Returns the page text and its interactive elements, so a separate read is usually not needed.',
   annotations: {
     readOnlyHint: false,
   },
@@ -207,7 +277,9 @@ export const handleNewPage = defineToolHandler<typeof newPageTool>(
 
     const newIdx = await firefox.createNewPage(url, waitFor);
 
-    return successResponse(`new page [${newIdx}] → ${url}${waitSuffix(waitFor)}`);
+    return successResponse(
+      `new page [${newIdx}] → ${url}${waitSuffix(waitFor)}${await pageView(firefox, waitFor)}`
+    );
   }
 );
 
@@ -236,7 +308,9 @@ export const handleNavigatePage = defineToolHandler<typeof navigatePageTool>(
     await firefox.navigate(url, waitFor);
 
     const target = selectedIdx === null ? 'privileged context' : `[${selectedIdx}]`;
-    return successResponse(`${target} → ${url}${waitSuffix(waitFor)}`);
+    return successResponse(
+      `${target} → ${url}${waitSuffix(waitFor)}${await pageView(firefox, waitFor)}`
+    );
   }
 );
 

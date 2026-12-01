@@ -90,7 +90,7 @@ No parameters.
 
 ### `new_page`
 
-Open new tab at URL. Returns tab index.
+Open new tab at URL. Returns tab index, the page text and its interactive elements, so a separate read is usually not needed.
 
 Parameters:
 
@@ -99,7 +99,7 @@ Parameters:
 
 ### `navigate_page`
 
-Navigate selected tab to URL.
+Navigate selected tab to URL. Returns the page text and its interactive elements, so a separate read is usually not needed.
 
 Parameters:
 
