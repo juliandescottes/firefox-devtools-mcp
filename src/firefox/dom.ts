@@ -8,6 +8,9 @@ import { nativeToLocalValue } from '../utils/local-value.js';
 import type { BiDiFacade } from './bidi';
 import type { ResolvedElement } from './snapshot/resolver.js';
 
+// Pointer moves from the source to the target of a drag, for pages that track the pointer.
+const DRAG_STEPS = 5;
+
 /**
  * Key names accepted by press_key. Names are matched case-insensitively.
  */
@@ -497,7 +500,17 @@ export class DomInteractions {
     if (source.context !== target.context) {
       throw new Error(`Cannot drag ${fromUid} to ${toUid}: the elements are in different frames`);
     }
-    // Use JS drag events fallback for compatibility (Actions DnD not used)
+    const draggable = await this.bidi.callFunction<boolean>(
+      source.context,
+      '(el) => el.draggable',
+      [source.element]
+    );
+    // Pages that drag with pointer events get real pointer input. A native HTML5 drag
+    // (draggable source) would start a browser drag session, so it only gets the DOM drag
+    // events below, which every drag also gets, as before.
+    if (!draggable) {
+      await this.pointerDrag(source.context, source.element, target.element);
+    }
     await this.bidi.callFunction(
       source.context,
       `
@@ -516,6 +529,28 @@ export class DomInteractions {
       `,
       [source.element, target.element]
     );
+  }
+
+  private async pointerDrag(
+    context: BrowsingContext.BrowsingContext,
+    source: Script.SharedReference,
+    target: Script.SharedReference
+  ): Promise<void> {
+    const from = await this.scrollAndGetInViewCenterPoint(context, source);
+    await this.sendPointerActions(context, [
+      { type: 'pointerMove', x: from.x, y: from.y },
+      { type: 'pointerDown', button: 0 },
+    ]);
+    const to = await this.scrollAndGetInViewCenterPoint(context, target);
+    const moves: Input.PointerSourceAction[] = [];
+    for (let i = 1; i <= DRAG_STEPS; i++) {
+      moves.push({
+        type: 'pointerMove',
+        x: Math.round(from.x + ((to.x - from.x) * i) / DRAG_STEPS),
+        y: Math.round(from.y + ((to.y - from.y) * i) / DRAG_STEPS),
+      });
+    }
+    await this.sendPointerActions(context, [...moves, { type: 'pointerUp', button: 0 }]);
   }
 
   /**
