@@ -19,7 +19,14 @@ import { FirefoxDevTools } from './firefox/index.js';
 import type { FirefoxLaunchOptions } from './firefox/types.js';
 import { buildToolset } from './tools/registry.js';
 import { errorResponse } from './utils/response-helpers.js';
-import { changeLines, changesBlock, SETTLE_TOOLS } from './utils/changes-report.js';
+import {
+  changeLines,
+  changesBlock,
+  filledUids,
+  pageLines,
+  SETTLE_TOOLS,
+} from './utils/changes-report.js';
+import type { PageBaseline } from './firefox/page-diff.js';
 import type { McpToolResponse } from './types/common.js';
 
 type Args = ReturnType<typeof parseArguments>;
@@ -51,9 +58,11 @@ let restrictedSession = false;
 async function appendChanges(
   result: McpToolResponse,
   tool: string,
+  args: unknown,
   tracked: FirefoxDevTools,
   mark: number,
-  selectedBefore: string | null
+  selectedBefore: string | null,
+  baseline: PageBaseline | null
 ): Promise<void> {
   try {
     if (SETTLE_TOOLS.has(tool) && !result.isError) {
@@ -62,11 +71,22 @@ async function appendChanges(
     const entries = tracked.getChangesSince(mark);
     const selectedAfter = tracked.getCurrentContextId();
     const pauses = tracked.getDebuggerPauses();
-    if (!entries.length && selectedAfter === selectedBefore && !pauses.length) {
-      return;
+    const lines: string[] = [];
+    if (entries.length || selectedAfter !== selectedBefore || pauses.length) {
+      const contexts = await tracked.getTopLevelContexts();
+      lines.push(
+        ...changeLines({ tool, entries, contexts, selectedBefore, selectedAfter, pauses })
+      );
     }
-    const contexts = await tracked.getTopLevelContexts();
-    const lines = changeLines({ tool, entries, contexts, selectedBefore, selectedAfter, pauses });
+    if (baseline && !result.isError && !tracked.getCurrentDialog()) {
+      const diff = await tracked.diffPage(baseline).catch((error: unknown) => {
+        logError('Error comparing the page after an input action', error);
+        return null;
+      });
+      if (diff) {
+        lines.push(...pageLines(diff, filledUids(tool, args)));
+      }
+    }
     if (lines.length) {
       result.content.push({ type: 'text', text: changesBlock(lines) });
     }
@@ -334,9 +354,16 @@ export async function run(
       const tracked = firefox;
       const mark = tracked?.markChanges() ?? null;
       const selectedBefore = tracked?.getCurrentContextId() ?? null;
+      const baseline =
+        tracked && mark !== null && SETTLE_TOOLS.has(name) && !tracked.getCurrentDialog()
+          ? await tracked.capturePage().catch((error: unknown) => {
+              logError('Error recording the page before an input action', error);
+              return null;
+            })
+          : null;
       const result = await handler(args);
       if (tracked && tracked === firefox && mark !== null) {
-        await appendChanges(result, name, tracked, mark, selectedBefore);
+        await appendChanges(result, name, args, tracked, mark, selectedBefore, baseline);
       }
       if (pendingWarning) {
         // Return as isError so that agents acting as MCP clients (e.g. Claude)

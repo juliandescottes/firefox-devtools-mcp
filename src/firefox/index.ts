@@ -22,6 +22,7 @@ import {
 import type { NetworkBodyResult } from './events/network.js';
 import { DomInteractions, type FocusedElement, type WaitForOptions } from './dom.js';
 import { PageManagement } from './pages.js';
+import { PageDiffer, type PageBaseline, type PageDiff } from './page-diff.js';
 import { CacheManagement, type CacheBehavior } from './cache.js';
 import { SnapshotManager, type Snapshot, type SnapshotOptions } from './snapshot/index.js';
 import type { ResolvedElement } from './snapshot/resolver.js';
@@ -44,6 +45,7 @@ export class FirefoxClient {
   private pages: PageManagement | null = null;
   private cache: CacheManagement | null = null;
   private snapshot: SnapshotManager | null = null;
+  private pageDiffer: PageDiffer | null = null;
 
   constructor(options: FirefoxLaunchOptions) {
     this.core = new FirefoxCore(options);
@@ -154,6 +156,7 @@ export class FirefoxClient {
     );
 
     this.pages = new PageManagement(this.bidi);
+    this.pageDiffer = new PageDiffer(this.bidi, this.snapshot);
 
     this.cache = new CacheManagement(
       () => this.getCurrentContextId(),
@@ -572,6 +575,21 @@ export class FirefoxClient {
 
   getDebuggerPauses(): DebuggerPause[] {
     return this.changeEvents?.getPauses() ?? [];
+  }
+
+  /** Record the selected page, to compare it with diffPage() after an input action. */
+  async capturePage(): Promise<PageBaseline> {
+    if (!this.pageDiffer) {
+      throw new Error('Not connected');
+    }
+    return await this.pageDiffer.capture(this.getContext());
+  }
+
+  async diffPage(baseline: PageBaseline): Promise<PageDiff> {
+    if (!this.pageDiffer) {
+      throw new Error('Not connected');
+    }
+    return await this.pageDiffer.diff(baseline);
   }
 
   /** Wait for the page to settle after an input action. */

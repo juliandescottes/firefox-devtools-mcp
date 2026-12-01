@@ -111,4 +111,63 @@ mcpTest.describe('Changes block (MCP)', () => {
       /### Changes\n- Download (started|finished): notes\.txt \(list_downloads\)/
     );
   });
+
+  mcpTest.describe('page changes', () => {
+    mcpTest('lists the elements a click shows, with their UIDs', async ({ mcp }) => {
+      await mcp.callTool('navigate_page', {
+        url:
+          'data:text/html,<button>Menu</button><ul hidden><li><a href="%23s">Settings</a></li></ul>' +
+          '<script>document.querySelector("button").onclick = () => document.querySelector("ul").hidden = false;</script>',
+      });
+
+      const result = await mcp.callTool('click_by_uid', { uid: await uidOf(mcp, 'Menu') });
+
+      expect(result.text).toMatch(
+        /### Changes\n- New or changed elements:\n {2}uid=\S+ a "Settings"/
+      );
+    });
+
+    mcpTest('says when a fill changed nothing else on the page', async ({ mcp }) => {
+      await mcp.callTool('navigate_page', { url: 'data:text/html,<input aria-label=Name>' });
+      const snapshot = await mcp.callTool('take_snapshot');
+      const uid = /uid=(\S+) input "Name"/.exec(snapshot.text)?.[1];
+      assert(uid, 'snapshot contains the input');
+
+      const result = await mcp.callTool('fill_by_uid', { uid, value: 'Ada' });
+
+      expect(result.text).toBe(`fill ${uid}\n### Changes\n- No visible change on the page.`);
+    });
+
+    mcpTest('points to take_snapshot after a click that loads another page', async ({ mcp }) => {
+      await mcp.callTool('evaluate_script', {
+        function: `() => {
+          const b = document.createElement('button');
+          b.textContent = 'Go';
+          b.onclick = () => { location.href = ${JSON.stringify(fixtureUrl('form.html'))}; };
+          document.body.append(b);
+        }`,
+      });
+
+      const result = await mcp.callTool('click_by_uid', { uid: await uidOf(mcp, 'Go') });
+
+      expect(result.text).toContain(
+        `### Changes\n- The page loaded ${fixtureUrl('form.html')}. Use take_snapshot to read it.`
+      );
+    });
+
+    mcpTest('keeps the page changes short', async ({ mcp }) => {
+      await mcp.callTool('navigate_page', {
+        url:
+          'data:text/html,<button>More</button><div id=d></div>' +
+          '<script>document.querySelector("button").onclick = () => { for (let i = 0; i < 200; i++)' +
+          ' d.insertAdjacentHTML("beforeend", `<a href="%23${i}">Item number ${i}</a>`); };</script>',
+      });
+
+      const result = await mcp.callTool('click_by_uid', { uid: await uidOf(mcp, 'More') });
+
+      const block = result.text.slice(result.text.indexOf('### Changes'));
+      expect(block).toMatch(/\(\d+ more; take_snapshot lists them\)/);
+      expect(block.length).toBeLessThan(1700);
+    });
+  });
 });

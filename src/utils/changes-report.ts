@@ -1,5 +1,6 @@
 import { basename } from 'node:path';
 import type { ChangeEntry, DebuggerPause } from '../firefox/events/index.js';
+import type { PageDiff } from '../firefox/page-diff.js';
 
 // Tools after which the page may still react: the report waits for it to settle.
 export const SETTLE_TOOLS = new Set([
@@ -10,7 +11,13 @@ export const SETTLE_TOOLS = new Set([
   'type_text',
   'fill_by_uid',
   'fill_form_by_uid',
+  'upload_file_by_uid',
 ]);
+
+// The page part of the block is kept short, since the response is read again on every later
+// turn. Elements get at least ELEMENTS_MIN_CHARS of it.
+const PAGE_MAX_CHARS = 1500;
+const ELEMENTS_MIN_CHARS = 800;
 
 // Tools whose own response already says which page is selected.
 const SELECTING_TOOLS = new Set(['select_page', 'new_page', 'select_privileged_context']);
@@ -111,6 +118,80 @@ export function changeLines(input: ChangesInput): string[] {
   }
 
   return lines;
+}
+
+/**
+ * The UIDs of the fields a tool filled. Their new value is the one the agent sent, so they are
+ * left out of the changed elements.
+ */
+export function filledUids(tool: string, args: unknown): string[] {
+  const a = (args ?? {}) as { uid?: unknown; elements?: Array<{ uid?: unknown }> };
+  if (tool === 'fill_by_uid' || tool === 'type_text') {
+    return typeof a.uid === 'string' ? [a.uid] : [];
+  }
+  if (tool === 'fill_form_by_uid' && Array.isArray(a.elements)) {
+    return a.elements.flatMap((e) => (typeof e?.uid === 'string' ? [e.uid] : []));
+  }
+  return [];
+}
+
+/** The lines that say what an input action changed in the page. */
+export function pageLines(diff: PageDiff, skipUids: string[] = []): string[] {
+  if (diff.navigated) {
+    return [`- The page loaded ${diff.url}. Use take_snapshot to read it.`];
+  }
+  const lines: string[] = [];
+  if (diff.url) {
+    lines.push(`- The address is now ${diff.url}.`);
+  }
+  const textChars = diff.newText.reduce((n, line) => n + line.length + 3, 0);
+  const elementBudget = Math.max(ELEMENTS_MIN_CHARS, PAGE_MAX_CHARS - textChars);
+  const changed = diff.elements.filter(
+    (line) => !skipUids.some((uid) => line.startsWith(`uid=${uid} `))
+  );
+  const elements = fit(changed, elementBudget);
+  if (elements.kept.length) {
+    lines.push('- New or changed elements:', ...elements.kept.map((line) => `  ${line}`));
+    if (elements.left) {
+      lines.push(`  (${elements.left} more; take_snapshot lists them)`);
+    }
+  }
+  const usedChars = elements.kept.reduce((n, line) => n + line.length + 3, 0);
+  const text = fit(diff.newText, PAGE_MAX_CHARS - usedChars);
+  if (text.kept.length) {
+    lines.push('- New text:', ...text.kept.map((line) => `  ${line}`));
+    if (text.left) {
+      lines.push(`  (${text.left} more lines; get_page_text reads the whole page)`);
+    }
+  }
+  const gone = [];
+  if (diff.goneElements) {
+    gone.push(`${diff.goneElements} ${diff.goneElements === 1 ? 'element' : 'elements'}`);
+  }
+  if (diff.goneText) {
+    gone.push(`${diff.goneText} ${diff.goneText === 1 ? 'line' : 'lines'} of text`);
+  }
+  if (gone.length) {
+    lines.push(`- Gone: ${gone.join(', ')}.`);
+  }
+  if (!lines.length) {
+    lines.push('- No visible change on the page.');
+  }
+  return lines;
+}
+
+/** The first lines that fit in maxChars, and how many were left out. */
+function fit(lines: string[], maxChars: number): { kept: string[]; left: number } {
+  const kept: string[] = [];
+  let used = 0;
+  for (const line of lines) {
+    if (used + line.length + 3 > maxChars) {
+      break;
+    }
+    kept.push(line);
+    used += line.length + 3;
+  }
+  return { kept, left: lines.length - kept.length };
 }
 
 function nameFromUrl(url: string): string {

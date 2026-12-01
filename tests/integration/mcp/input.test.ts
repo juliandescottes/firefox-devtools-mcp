@@ -35,8 +35,9 @@ mcpTest.describe('type_text (MCP)', () => {
     const result = await mcp.callTool('type_text', { text: 'y' });
 
     expect(result.isError).toBe(false);
-    expect(result.text).toMatch(/value: "x+\.\.\.\[truncated\]"$/);
-    expect(result.text.length).toBeLessThan(1000);
+    const own = result.text.split('\n### Changes')[0];
+    expect(own).toMatch(/value: "x+\.\.\.\[truncated\]"$/);
+    expect(own.length).toBeLessThan(1000);
   });
 
   mcpTest('reports only the tag of an element without a value', async ({ mcp }) => {
@@ -47,6 +48,6 @@ mcpTest.describe('type_text (MCP)', () => {
     const result = await mcp.callTool('type_text', { text: 'y' });
 
     expect(result.isError).toBe(false);
-    expect(result.text).toMatch(/Focused: div$/);
+    expect(result.text.split('\n### Changes')[0]).toMatch(/Focused: div$/);
   });
 });
