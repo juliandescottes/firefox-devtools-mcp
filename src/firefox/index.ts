@@ -15,6 +15,9 @@ import {
   DebuggingEvents,
   DownloadEvents,
   DialogEvents,
+  ChangeEvents,
+  type ChangeEntry,
+  type DebuggerPause,
 } from './events/index.js';
 import type { NetworkBodyResult } from './events/network.js';
 import { DomInteractions, type FocusedElement, type WaitForOptions } from './dom.js';
@@ -36,6 +39,7 @@ export class FirefoxClient {
   private debuggingEvents: DebuggingEvents | null = null;
   private dialogEvents: DialogEvents | null = null;
   private downloadEvents: DownloadEvents | null = null;
+  private changeEvents: ChangeEvents | null = null;
   private dom: DomInteractions | null = null;
   private pages: PageManagement | null = null;
   private cache: CacheManagement | null = null;
@@ -138,6 +142,9 @@ export class FirefoxClient {
       logDebug('Unable to subscribe to download events');
       this.downloadEvents = null;
     }
+
+    this.changeEvents = new ChangeEvents(this.bidi);
+    await this.changeEvents.subscribe();
 
     // Initialize DOM with UID resolver callback
     this.dom = new DomInteractions(
@@ -549,6 +556,35 @@ export class FirefoxClient {
    */
   getCapabilities(): Capabilities {
     return this.core.getCapabilities();
+  }
+
+  /**
+   * The mark to pass to getChangesSince() for the changes recorded from now on, or null when
+   * not connected.
+   */
+  markChanges(): number | null {
+    return this.changeEvents?.mark() ?? null;
+  }
+
+  getChangesSince(mark: number): ChangeEntry[] {
+    return this.changeEvents?.since(mark) ?? [];
+  }
+
+  getDebuggerPauses(): DebuggerPause[] {
+    return this.changeEvents?.getPauses() ?? [];
+  }
+
+  /** Wait for the page to settle after an input action. */
+  async settle(): Promise<void> {
+    await this.changeEvents?.settle();
+  }
+
+  /** The top-level browsing contexts, in the order list_pages shows them. */
+  async getTopLevelContexts(): Promise<Array<{ context: string; url: string }>> {
+    const { contexts } = await this.getBidi().sendCommand('browsingContext.getTree', {
+      maxDepth: 0,
+    });
+    return contexts.map(({ context, url }) => ({ context, url: url || 'about:blank' }));
   }
 
   /**

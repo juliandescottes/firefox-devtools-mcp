@@ -7,3 +7,4 @@ export { NetworkEvents, type NetworkEventsOptions } from './network.js';
 export { DebuggingEvents } from './debugging.js';
 export { DialogEvents } from './dialogs.js';
 export { DownloadEvents } from './downloads.js';
+export { ChangeEvents, type ChangeEntry, type DebuggerPause } from './changes.js';

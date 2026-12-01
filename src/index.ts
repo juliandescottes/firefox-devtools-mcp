@@ -19,6 +19,8 @@ import { FirefoxDevTools } from './firefox/index.js';
 import type { FirefoxLaunchOptions } from './firefox/types.js';
 import { buildToolset } from './tools/registry.js';
 import { errorResponse } from './utils/response-helpers.js';
+import { changeLines, changesBlock, SETTLE_TOOLS } from './utils/changes-report.js';
+import type { McpToolResponse } from './types/common.js';
 
 type Args = ReturnType<typeof parseArguments>;
 
@@ -41,6 +43,37 @@ let pendingWarning: string | null = null;
 // Whether the last connected session was restricted to a container. Kept after
 // a disconnect, as reconnecting to the same Firefox gives the same restriction.
 let restrictedSession = false;
+
+/**
+ * Add a Changes block to the response for what happened during the tool call, after
+ * waiting for the page to settle when the tool was an input action.
+ */
+async function appendChanges(
+  result: McpToolResponse,
+  tool: string,
+  tracked: FirefoxDevTools,
+  mark: number,
+  selectedBefore: string | null
+): Promise<void> {
+  try {
+    if (SETTLE_TOOLS.has(tool) && !result.isError) {
+      await tracked.settle();
+    }
+    const entries = tracked.getChangesSince(mark);
+    const selectedAfter = tracked.getCurrentContextId();
+    const pauses = tracked.getDebuggerPauses();
+    if (!entries.length && selectedAfter === selectedBefore && !pauses.length) {
+      return;
+    }
+    const contexts = await tracked.getTopLevelContexts();
+    const lines = changeLines({ tool, entries, contexts, selectedBefore, selectedAfter, pauses });
+    if (lines.length) {
+      result.content.push({ type: 'text', text: changesBlock(lines) });
+    }
+  } catch (error) {
+    logError('Error reporting changes', error);
+  }
+}
 
 /**
  * Reset Firefox instance (used when disconnection is detected).
@@ -298,7 +331,13 @@ export async function run(
           return errorResponse(`${name} is not available in a session restricted to a container.`);
         }
       }
+      const tracked = firefox;
+      const mark = tracked?.markChanges() ?? null;
+      const selectedBefore = tracked?.getCurrentContextId() ?? null;
       const result = await handler(args);
+      if (tracked && tracked === firefox && mark !== null) {
+        await appendChanges(result, name, tracked, mark, selectedBefore);
+      }
       if (pendingWarning) {
         // Return as isError so that agents acting as MCP clients (e.g. Claude)
         // surface the message to the user.
