@@ -8,6 +8,8 @@ import { nativeToLocalValue } from '../utils/local-value.js';
 import type { BiDiFacade } from './bidi';
 import type { ResolvedElement } from './snapshot/resolver.js';
 
+const CLICK_WATCH_SANDBOX = 'firefox-mcp-click-watch';
+
 /**
  * Key names accepted by press_key. Names are matched case-insensitively.
  */
@@ -376,7 +378,51 @@ export class DomInteractions {
       actions.push({ type: 'pointerDown', button: 0 });
       actions.push({ type: 'pointerUp', button: 0 });
     }
+    // Count the click events that reach the element, from a sandbox the page cannot see. A page
+    // that moves or replaces the element during the click gets the pointer events on another one.
+    await this.bidi.callFunction(
+      frame,
+      `
+      (el) => {
+        const watch = { clicks: 0 };
+        watch.listener = (e) => { if (e.composedPath().includes(el)) watch.clicks++; };
+        el.ownerDocument.addEventListener('click', watch.listener, true);
+        window.clickWatch = watch;
+      }
+      `,
+      [el],
+      CLICK_WATCH_SANDBOX
+    );
     await this.sendPointerActions(frame, actions);
+    let result: { clicks: number; connected: boolean; disabled: boolean };
+    try {
+      result = await this.bidi.callFunction(
+        frame,
+        `
+        (el) => {
+          const watch = window.clickWatch;
+          el.ownerDocument.removeEventListener('click', watch.listener, true);
+          return { clicks: watch.clicks, connected: el.isConnected, disabled: el.matches(':disabled') };
+        }
+        `,
+        [el],
+        CLICK_WATCH_SANDBOX
+      );
+    } catch {
+      // The click navigated: its document and the sandbox are gone.
+      return;
+    }
+    if (result.clicks > 0) {
+      return;
+    }
+    const reason = !result.connected
+      ? 'the page removed or replaced it during the click'
+      : result.disabled
+        ? 'it is disabled'
+        : 'another element received it, such as an overlay or an element that moved';
+    throw new Error(
+      `The click on ${uid} did not reach the element: ${reason}. Take a new snapshot before trying again.`
+    );
   }
 
   /**
