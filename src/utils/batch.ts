@@ -29,9 +29,18 @@ export function isInputCall(tool: string, args: unknown): boolean {
   return batchSteps(args).some((step) => SETTLE_TOOLS.has(step.tool));
 }
 
+// Clients may name a step with their own prefix for the server, such as
+// mcp__firefox__click_by_uid. Tool names never contain "__".
+export function stepToolName(name: string): string {
+  const at = name.lastIndexOf('__');
+  return at === -1 ? name : name.slice(at + 2);
+}
+
 export function batchSteps(args: unknown): BatchStep[] {
   const actions = (args as { actions?: unknown } | undefined)?.actions;
   return Array.isArray(actions)
-    ? actions.filter((a): a is BatchStep => typeof (a as BatchStep | null)?.tool === 'string')
+    ? actions
+        .filter((a): a is BatchStep => typeof (a as BatchStep | null)?.tool === 'string')
+        .map((step) => ({ ...step, tool: stepToolName(step.tool) }))
     : [];
 }

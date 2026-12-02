@@ -4,7 +4,7 @@
  */
 
 import { successResponse, truncateText, TOKEN_LIMITS } from '../utils/response-helpers.js';
-import { BATCH_MAX_ACTIONS, type BatchStep } from '../utils/batch.js';
+import { BATCH_MAX_ACTIONS, stepToolName, type BatchStep } from '../utils/batch.js';
 import { SETTLE_TOOLS } from '../utils/changes-report.js';
 import { handleUidError } from '../utils/uid-helpers.js';
 import { defineModule, defineToolHandler, type ToolDefinition } from './module.js';
@@ -478,7 +478,7 @@ export const handleBatch = defineToolHandler<typeof batchTool>(async function ha
 
   for (const [i, action] of actions.entries()) {
     const step = action as BatchStep | null;
-    const tool = typeof step?.tool === 'string' ? step.tool : String(step?.tool);
+    const tool = stepToolName(typeof step?.tool === 'string' ? step.tool : String(step?.tool));
     const result = await runBatchStep(tool, step?.args ?? {});
     content.push({
       type: 'text',

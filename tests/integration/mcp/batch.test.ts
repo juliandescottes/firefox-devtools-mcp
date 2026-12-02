@@ -46,6 +46,18 @@ mcpTest.describe('batch (MCP)', () => {
     expect(result.text.indexOf('One was added')).toBeLessThan(result.text.indexOf('Two was added'));
   });
 
+  mcpTest('accepts step names with the prefix a client gives the server', async ({ mcp }) => {
+    const [a] = await uidsOf(mcp, 'Add one');
+
+    const result = await mcp.callTool('batch', {
+      actions: [{ tool: 'mcp__firefox__click_by_uid', args: { uid: a } }],
+    });
+
+    expect(result.isError).toBe(false);
+    expect(result.text).toMatch(new RegExp(`^\\[1/1\\] click_by_uid:\\nclick ${a}\\n`));
+    expect(result.text).toContain('One was added');
+  });
+
   mcpTest('stops at the first step that fails', async ({ mcp }) => {
     const [a, b] = await uidsOf(mcp, 'Add one', 'Add two');
 
