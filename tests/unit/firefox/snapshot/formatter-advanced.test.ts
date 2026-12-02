@@ -471,5 +471,19 @@ describe('Snapshot Formatter - Advanced Cases', () => {
       const result = formatSnapshotTree(node, 0, { maxAttrLength: Infinity });
       expect(result).toContain(longHref);
     });
+
+    it('should keep text values up to 200 chars', () => {
+      const sentence = 'Welcome back, Ops. Security phrase for this sign-in: marigold';
+      const node: SnapshotNode = {
+        uid: 'uid-1',
+        tag: 'p',
+        text: sentence,
+        children: [{ uid: 'uid-2', tag: 'p', text: 'b'.repeat(250), children: [] }],
+      };
+
+      const result = formatSnapshotTree(node);
+      expect(result).toContain(`text="${sentence}"`);
+      expect(result).toContain(`text="${'b'.repeat(197)}..."`);
+    });
   });
 });

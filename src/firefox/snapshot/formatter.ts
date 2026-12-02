@@ -10,6 +10,9 @@ import type { SnapshotNode } from './types.js';
  */
 const MAX_ATTR_LENGTH = 30;
 
+// Text is cut much later than other values: an agent that reads a cut sentence guesses its end.
+const MAX_TEXT_LENGTH = 200;
+
 /**
  * Formatting options
  */
@@ -85,7 +88,7 @@ export function formatSnapshotTree(
 
   // Text (controlled by includeText option)
   if (includeText && node.text) {
-    attrs.push(`text="${truncate(node.text, maxAttrLength)}"`);
+    attrs.push(`text="${truncate(node.text, Math.max(maxAttrLength, MAX_TEXT_LENGTH))}"`);
   }
 
   // ARIA attributes (controlled by includeAttributes option)
