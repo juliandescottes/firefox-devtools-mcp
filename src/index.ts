@@ -214,6 +214,7 @@ export async function run(
     enableScript: Boolean(args.enableScript),
     enablePrivilegedContext: Boolean(args.enablePrivilegedContext),
     allowPrivileged,
+    shortInstructions: Boolean(args.shortInstructions),
   });
   for (const warning of warnings) {
     log(warning);

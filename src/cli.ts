@@ -215,6 +215,13 @@ export const cliOptions = {
       'Allow tools that save files (e.g. screenshots, snapshots, network/console output) to write to arbitrary locations. By default, relative save paths resolve against the current working directory and absolute save paths are restricted to ~/.firefox-mcp; this flag lifts both restrictions. Use with caution.',
     default: (process.env.UNRESTRICTED_SAVE_PATHS ?? 'false') === 'true',
   },
+  shortInstructions: {
+    type: 'boolean',
+    hidden: true,
+    description:
+      'Send one sentence as the server instructions instead of the full text. Experimental, for clients that repeat the instructions before every tool description.',
+    default: (process.env.SHORT_INSTRUCTIONS ?? 'false') === 'true',
+  },
   disableNetworkBodyCollection: {
     type: 'boolean',
     hidden: true,

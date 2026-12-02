@@ -4,6 +4,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { PRESETS } from '../../../src/tools/index.js';
+import { SHORT_INSTRUCTIONS } from '../../../src/tools/instructions.js';
 import { buildToolset } from '../../../src/tools/registry.js';
 
 describe('Server instructions', () => {
@@ -31,6 +32,11 @@ describe('Server instructions', () => {
     const mentioned = instructions.match(/\b[a-z]+(?:_[a-z]+)+\b/g) ?? [];
     expect(mentioned.length).toBeGreaterThan(0);
     expect(mentioned.filter((name) => !names.has(name))).toEqual([]);
+  });
+
+  it('is one sentence with shortInstructions', () => {
+    const { instructions } = buildToolset({ preset: 'basic', shortInstructions: true });
+    expect(instructions).toBe(SHORT_INSTRUCTIONS);
   });
 
   it('stays within the size clients are willing to load', () => {

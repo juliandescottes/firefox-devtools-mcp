@@ -8,7 +8,7 @@
  */
 
 import { MODULES, MODULE_NAMES, PRESETS, DEFAULT_PRESET } from './index.js';
-import { buildInstructions } from './instructions.js';
+import { buildInstructions, SHORT_INSTRUCTIONS } from './instructions.js';
 import type { ToolDefinition, ToolHandler } from './module.js';
 
 export interface ToolsetOptions {
@@ -17,6 +17,7 @@ export interface ToolsetOptions {
   enableScript?: boolean | undefined;
   enablePrivilegedContext?: boolean | undefined;
   allowPrivileged?: boolean | undefined;
+  shortInstructions?: boolean | undefined;
 }
 
 export interface Toolset {
@@ -45,7 +46,9 @@ const mozBuildModuleNames = new Set(
 export function buildToolset(options: ToolsetOptions): Toolset {
   const { moduleNames, warnings } = selectModules(options);
   const { toolDefinitions, handlers, unavailableInRestrictedSession } = collectTools(moduleNames);
-  const instructions = buildInstructions(moduleNames, new Set(handlers.keys()));
+  const instructions = options.shortInstructions
+    ? SHORT_INSTRUCTIONS
+    : buildInstructions(moduleNames, new Set(handlers.keys()));
   return {
     moduleNames,
     warnings,

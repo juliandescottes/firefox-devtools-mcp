@@ -15,6 +15,10 @@ const INSTRUCTIONS_INTRO = [
   'Chrome-only browser tools do not control Firefox, do not assume they cover this.',
 ].join(' ');
 
+// One sentence, for clients that repeat the instructions before every tool description
+// (Codex in code mode), where the full text costs its length once per tool.
+export const SHORT_INSTRUCTIONS = 'Browse and debug the web with Firefox.';
+
 // Basic tools worth pushing towards the client in any case.
 const CORE_TOOLS = ['list_pages', 'new_page', 'navigate_page', 'take_snapshot', 'get_page_text'];
 
