@@ -288,16 +288,15 @@ describe('Snapshot Formatter - Advanced Cases', () => {
   });
 
   describe('Edge Cases', () => {
-    it('should handle node without role', () => {
+    it('should leave out a node with no role, name or text, and keep its children', () => {
       const node: SnapshotNode = {
         uid: 'uid-1',
         tag: 'div',
-        children: [],
+        children: [{ uid: 'uid-2', tag: 'p', text: 'Hello', children: [] }],
       };
 
       const result = formatSnapshotTree(node);
-      expect(result).toContain('uid=uid-1');
-      expect(result).toContain('div');
+      expect(result).toBe('uid=uid-2 p text="Hello"\n');
     });
 
     it('should handle empty children array', () => {
@@ -311,6 +310,22 @@ describe('Snapshot Formatter - Advanced Cases', () => {
       const result = formatSnapshotTree(node);
       expect(result).toBeTruthy();
       expect(result).toContain('button');
+    });
+
+    it('should show a same-origin link as a path, and its text only when it differs from its name', () => {
+      const node: SnapshotNode = {
+        uid: 'uid-1',
+        role: 'link',
+        tag: 'a',
+        name: 'Fees',
+        text: 'Fees',
+        href: 'https://example.com/gov/fee-schedule/2026/residential.html',
+        children: [],
+      };
+
+      expect(formatSnapshotTree(node, 0, { origin: 'https://example.com' })).toBe(
+        'uid=uid-1 link "Fees" tag=a href="/gov/fee-schedule/2026/residential.html"\n'
+      );
     });
 
     it('should handle deeply nested structure', () => {
@@ -344,10 +359,7 @@ describe('Snapshot Formatter - Advanced Cases', () => {
       };
 
       const result = formatSnapshotTree(node);
-      expect(result).toContain('uid=level-1');
-      expect(result).toContain('uid=level-2');
-      expect(result).toContain('uid=level-3');
-      expect(result).toContain('uid=level-4');
+      expect(result).toBe('uid=level-1 main\n  uid=level-4 button "Deep Button"\n');
     });
 
     it('should handle maxDepth at depth 0', () => {

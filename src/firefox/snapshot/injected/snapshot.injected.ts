@@ -20,6 +20,7 @@ export interface CreateSnapshotOptions extends TreeWalkerOptions {
  */
 export interface CreateSnapshotResult extends Omit<TreeWalkerResult, 'newUids'> {
   selectorError?: string;
+  origin?: string;
 }
 
 /**
@@ -75,7 +76,7 @@ export function createSnapshot(
     // nextElementId, so UIDs from a failed snapshot must not stay resolvable.
     registerUids(newUids);
 
-    return result;
+    return { ...result, origin: location.origin };
   } catch {
     return {
       tree: null,

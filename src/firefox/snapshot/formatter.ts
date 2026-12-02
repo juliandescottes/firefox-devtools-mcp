@@ -12,6 +12,46 @@ const MAX_ATTR_LENGTH = 30;
 
 // Text is cut much later than other values: an agent that reads a cut sentence guesses its end.
 const MAX_TEXT_LENGTH = 200;
+// Long enough for most paths, so a link rarely loses where it goes.
+const MAX_HREF_LENGTH = 100;
+
+// Elements with no name, text or state are left out, children kept, unless their role
+// gives the tree its structure.
+const STRUCTURAL_ROLES = new Set([
+  'main',
+  'header',
+  'footer',
+  'nav',
+  'aside',
+  'form',
+  'dialog',
+  'table',
+  'search',
+  'banner',
+  'contentinfo',
+  'navigation',
+  'complementary',
+]);
+
+const CONTROL_ROLES = new Set([
+  'a',
+  'button',
+  'input',
+  'select',
+  'textarea',
+  'summary',
+  'link',
+  'checkbox',
+  'radio',
+  'combobox',
+  'textbox',
+  'searchbox',
+  'menuitem',
+  'option',
+  'tab',
+  'switch',
+  'slider',
+]);
 
 /**
  * Formatting options
@@ -22,6 +62,8 @@ export interface FormatOptions {
   maxDepth?: number;
   /** Max attribute value length; pass Infinity to keep values untruncated (default: 30) */
   maxAttrLength?: number;
+  /** Origin of the page: links to it are shown as paths */
+  origin?: string;
 }
 
 /**
@@ -78,7 +120,12 @@ export function formatSnapshotTree(
 
   // Href
   if (node.href) {
-    attrs.push(`href="${truncate(node.href, maxAttrLength)}"`);
+    const { origin } = options;
+    const href =
+      origin && origin !== 'null' && node.href.startsWith(`${origin}/`)
+        ? node.href.slice(origin.length)
+        : node.href;
+    attrs.push(`href="${truncate(href, Math.max(maxAttrLength, MAX_HREF_LENGTH))}"`);
   }
 
   // Src
@@ -87,7 +134,7 @@ export function formatSnapshotTree(
   }
 
   // Text (controlled by includeText option)
-  if (includeText && node.text) {
+  if (includeText && node.text && node.text !== node.name) {
     attrs.push(`text="${truncate(node.text, Math.max(maxAttrLength, MAX_TEXT_LENGTH))}"`);
   }
 
@@ -167,11 +214,17 @@ export function formatSnapshotTree(
     attrs.push(']');
   }
 
-  let result = indent + attrs.join(' ') + '\n';
+  const bare =
+    attrs.length === 2 &&
+    !node.isIframe &&
+    !node.computed?.interactive &&
+    !STRUCTURAL_ROLES.has(role) &&
+    !CONTROL_ROLES.has(role);
+  let result = bare ? '' : indent + attrs.join(' ') + '\n';
 
   // Format children (pass options recursively)
   for (const child of node.children) {
-    result += formatSnapshotTree(child, depth + 1, options);
+    result += formatSnapshotTree(child, bare ? depth : depth + 1, options);
   }
 
   return result;

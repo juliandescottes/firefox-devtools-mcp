@@ -64,6 +64,8 @@ export interface SnapshotJson {
   root: SnapshotNode;
   timestamp: number;
   truncated?: boolean;
+  /** Origin of the page the snapshot was taken in */
+  origin?: string;
 }
 
 /**
@@ -81,6 +83,7 @@ export interface InjectedScriptResult {
   tree: SnapshotNode | null;
   nodeCount: number;
   nextElementId: number;
+  origin?: string;
   error?: string;
   truncated?: boolean;
   selectorError?: string;

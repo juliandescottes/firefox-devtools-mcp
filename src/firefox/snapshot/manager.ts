@@ -147,10 +147,11 @@ export class SnapshotManager {
       root: result.tree,
       timestamp: Date.now(),
       truncated: result.truncated || false,
+      ...(result.origin ? { origin: result.origin } : {}),
     };
 
     const snapshot: Snapshot = {
-      text: formatSnapshotTree(result.tree),
+      text: formatSnapshotTree(result.tree, 0, { origin: result.origin }),
       json: snapshotJson,
     };
 

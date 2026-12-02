@@ -167,6 +167,7 @@ export const handleTakeSnapshot = defineToolHandler<typeof takeSnapshotTool>(
       const options: any = {
         includeAttributes,
         includeText,
+        origin: snapshot.json.origin,
       };
       if (maxDepth !== undefined) {
         options.maxDepth = maxDepth;
