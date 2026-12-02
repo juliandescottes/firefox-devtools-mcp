@@ -19,10 +19,7 @@ import { formatPageList } from '../utils/page-list.js';
 const DEFAULT_MAX_CONTENT_CHARS = 20_000;
 
 const WAIT_DESCRIPTION =
-  "When to return: 'none' (navigation started), 'interactive' (DOMContentLoaded), " +
-  "'complete' (load event fired, including subresources). Omit for the default: " +
-  "'interactive' for http/https/data/blob/file, 'none' for other schemes. Use " +
-  "'complete' when the page must be fully loaded, e.g. before stopping a performance recording.";
+  "When to return: 'none' (started), 'interactive' (DOMContentLoaded, the default for web URLs) or 'complete' (load event).";
 
 const waitSchema = {
   type: 'string',
@@ -115,15 +112,15 @@ export const selectPageTool = {
     properties: {
       pageIdx: {
         type: 'number',
-        description: 'Tab index (0-based, most reliable)',
+        description: 'Tab index',
       },
       url: {
         type: 'string',
-        description: 'URL substring (case-insensitive)',
+        description: 'URL substring',
       },
       title: {
         type: 'string',
-        description: 'Title substring (case-insensitive)',
+        description: 'Title substring',
       },
     },
     required: [],
@@ -150,8 +147,7 @@ export const closePageTool = {
 
 export const getPageTextTool = {
   name: 'get_page_text',
-  description:
-    'Get the visible text of the page (document.body.innerText). Caps at maxLength (default 20000 chars); saveTo saves the full text to a file.',
+  description: 'Visible text of the page (innerText), up to maxLength chars.',
   annotations: {
     readOnlyHint: true,
   },
@@ -160,18 +156,16 @@ export const getPageTextTool = {
     properties: {
       maxLength: {
         type: 'number',
-        description:
-          'Max characters to return inline (default: 20000). Ignored when saveTo is used.',
+        description: 'Max chars (default: 20000)',
       },
       saveTo: {
         type: ['boolean', 'string'],
         description:
-          'Save the full untruncated text to a file instead of returning it inline. Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.',
+          'Save the full text to a file instead. A file path, a directory, or true (~/.firefox-mcp/output/).',
       },
       preview: {
         type: 'number',
-        description:
-          'Number of characters of the saved text to return inline as a preview when saveTo is used. Omit for no preview.',
+        description: 'With saveTo: characters to also return inline',
       },
     },
   },

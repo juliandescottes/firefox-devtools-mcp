@@ -15,7 +15,7 @@ import type { ResolvedElement } from '../firefox/snapshot/resolver.js';
 export const evaluateScriptTool = {
   name: 'evaluate_script',
   description:
-    'Run a JS function in the page and return its result. Prefer this for targeted reads (a value, text, computed style, whether an element exists) instead of a full take_snapshot. Use the UID interaction tools for clicking, typing, and filling.',
+    'Run a JS function in the page and return its result. Good for targeted reads; use the UID tools to click and fill.',
   annotations: {
     readOnlyHint: false,
   },
@@ -28,8 +28,7 @@ export const evaluateScriptTool = {
       },
       args: {
         type: 'array',
-        description:
-          'UIDs to pass as function arguments, all from the same frame. With UIDs from an iframe, the function runs in that iframe.',
+        description: 'UIDs passed as arguments, from one frame (the function runs in it)',
         items: {
           type: 'object',
           properties: {
@@ -47,18 +46,16 @@ export const evaluateScriptTool = {
       },
       sandbox: {
         type: 'string',
-        description:
-          'Evaluate in an isolated sandbox realm with this name instead of the page realm. The sandbox shares the page DOM and keeps the native built-ins even where the page overrode them. Page-defined globals and expandos are invisible from the sandbox, and vice-versa. The same name reuses the same sandbox across calls; omit to evaluate in the page realm.',
+        description: 'Run in a named sandbox that shares the DOM but not page globals',
       },
       saveTo: {
         type: ['boolean', 'string'],
         description:
-          'Save the result to a file as JSON instead of returning it inline. Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.',
+          'Save the result as JSON to a file instead. A file path, a directory, or true (~/.firefox-mcp/output/).',
       },
       preview: {
         type: 'number',
-        description:
-          'Number of characters of the saved result to return inline as a preview when saveTo is used. Omit for no preview.',
+        description: 'With saveTo: characters to also return inline',
       },
     },
     required: ['function'],

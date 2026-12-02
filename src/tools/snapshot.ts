@@ -19,7 +19,7 @@ const DEFAULT_SNAPSHOT_LINES = 100;
 export const takeSnapshotTool = {
   name: 'take_snapshot',
   description:
-    'Capture DOM snapshot with stable UIDs. A UID stays valid across snapshots until its element is removed or the page navigates. Output caps at maxLines (default 100); scope with selector or dump the full tree with saveTo.',
+    'Page tree with element UIDs. A UID stays valid until its element is removed or the page navigates.',
   annotations: {
     readOnlyHint: true,
   },
@@ -32,7 +32,7 @@ export const takeSnapshotTool = {
       },
       includeAttributes: {
         type: 'boolean',
-        description: 'Include ARIA attributes (default: false)',
+        description: 'Include ARIA attributes',
       },
       includeText: {
         type: 'boolean',
@@ -44,22 +44,20 @@ export const takeSnapshotTool = {
       },
       includeAll: {
         type: 'boolean',
-        description:
-          'Include all visible elements without relevance filtering. Useful for Vue/Livewire apps (default: false)',
+        description: 'Include all visible elements, not only relevant ones',
       },
       selector: {
         type: 'string',
-        description: 'CSS selector to scope snapshot to specific element (e.g., "#app")',
+        description: 'CSS selector of the subtree to capture',
       },
       saveTo: {
         type: ['boolean', 'string'],
         description:
-          'Save the complete snapshot text to a file (ignores maxLines) instead of returning it inline. Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.',
+          'Save the full snapshot to a file instead. A file path, a directory, or true (~/.firefox-mcp/output/).',
       },
       preview: {
         type: 'number',
-        description:
-          'Number of characters of the saved output to return inline as a preview when saveTo is used. Omit for no preview.',
+        description: 'With saveTo: characters to also return inline',
       },
     },
   },
@@ -85,8 +83,7 @@ export const resolveUidToSelectorTool = {
 
 export const waitForTool = {
   name: 'wait_for',
-  description:
-    'Wait until text or an element matching a CSS selector is visible, or with gone until it disappears. Also searches open shadow roots and same-origin iframes.',
+  description: 'Wait until text or a CSS selector is visible, or with gone until it disappears.',
   annotations: {
     readOnlyHint: true,
   },
@@ -107,7 +104,7 @@ export const waitForTool = {
       },
       timeout: {
         type: 'number',
-        description: 'Timeout in ms (default: 5000, max: 30000)',
+        description: 'Timeout in ms (default: 5000)',
       },
     },
   },

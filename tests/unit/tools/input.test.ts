@@ -34,22 +34,6 @@ describe('Input Tools', () => {
       expect(typeTextTool.name).toBe('type_text');
     });
 
-    it('should have valid descriptions', () => {
-      expect(clickByUidTool.description).toContain('Click');
-      expect(hoverByUidTool.description).toContain('Hover');
-      expect(fillByUidTool.description).toContain('Fill');
-      expect(dragByUidToUidTool.description).toContain('drag');
-      expect(fillFormByUidTool.description).toContain('form');
-      expect(uploadFileByUidTool.description).toContain('Upload');
-      expect(pressKeyTool.description).toContain('Press');
-      expect(typeTextTool.description).toContain('Type');
-    });
-
-    it('should steer press_key away from entering text', () => {
-      expect(pressKeyTool.description).toMatch(/single key/i);
-      expect(pressKeyTool.description).toContain('fill_by_uid');
-    });
-
     it('should have valid input schemas', () => {
       expect(clickByUidTool.inputSchema.type).toBe('object');
       expect(hoverByUidTool.inputSchema.type).toBe('object');

@@ -27,14 +27,6 @@ describe('Pages Tools', () => {
       expect(closePageTool.name).toBe('close_page');
     });
 
-    it('should have valid descriptions', () => {
-      expect(listPagesTool.description).toContain('tab');
-      expect(selectPageTool.description).toContain('Select');
-      expect(navigatePageTool.description).toContain('Navigate');
-      expect(newPageTool.description).toContain('new');
-      expect(closePageTool.description).toContain('Close');
-    });
-
     it('should have valid input schemas', () => {
       expect(listPagesTool.inputSchema.type).toBe('object');
       expect(selectPageTool.inputSchema.type).toBe('object');

@@ -53,12 +53,11 @@ export const listConsoleMessagesTool = {
       saveTo: {
         type: ['boolean', 'string'],
         description:
-          'Save matching messages to a file in full (untruncated) instead of returning them inline. Saves all matching messages by default; pass an explicit limit to cap how many are saved. Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.',
+          'Save matching messages to a file in full (untruncated) instead of returning them inline. Saves all matching messages by default; pass an explicit limit to cap how many are saved. A file path, a directory, or true (~/.firefox-mcp/output/).',
       },
       preview: {
         type: 'number',
-        description:
-          'Number of characters of the saved output to return inline as a preview when saveTo is used. Omit for no preview.',
+        description: 'With saveTo: characters to also return inline',
       },
     },
   },

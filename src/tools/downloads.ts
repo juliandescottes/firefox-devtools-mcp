@@ -15,7 +15,7 @@ import type { McpToolResponse } from '../types/common.js';
 // Tool definitions
 export const listDownloadsTool = {
   name: 'list_downloads',
-  description: 'List downloads tracked since startup, including status and saved file path.',
+  description: 'List downloads with status and file path.',
   annotations: {
     readOnlyHint: true,
   },
@@ -29,7 +29,7 @@ export const listDownloadsTool = {
       },
       urlContains: {
         type: 'string',
-        description: 'URL filter (case-insensitive)',
+        description: 'URL substring',
       },
       limit: {
         type: 'number',
@@ -56,20 +56,18 @@ export const clearDownloadsTool = {
 export const setDownloadBehaviorTool = {
   name: 'set_download_behavior',
   description:
-    'Control how downloads are handled: allow (save to a destination folder), deny (cancel), or reset to default. Avoids the native save-file dialog. Requires a recent Firefox.',
+    'Allow downloads into a folder, deny them, or reset to the default. Avoids the save dialog.',
   inputSchema: {
     type: 'object',
     properties: {
       behavior: {
         type: 'string',
         enum: ['allowed', 'denied', 'default'],
-        description:
-          "'allowed' saves downloads to `downloadFolder`, 'denied' cancels them, 'default' resets to the browser default",
+        description: 'What to do with downloads',
       },
       downloadFolder: {
         type: 'string',
-        description:
-          "Path to the folder where downloads should be stored, created if missing. Only used for behavior='allowed', where it defaults to ~/.firefox-mcp/output/downloads. Relative paths resolve against the current working directory.",
+        description: 'Folder for allowed downloads (default: ~/.firefox-mcp/output/downloads)',
       },
     },
     required: ['behavior'],

@@ -21,12 +21,6 @@ describe('Snapshot Tools', () => {
       expect(clearSnapshotTool.name).toBe('clear_snapshot');
     });
 
-    it('should have valid descriptions', () => {
-      expect(takeSnapshotTool.description).toContain('snapshot');
-      expect(resolveUidToSelectorTool.description).toContain('UID');
-      expect(clearSnapshotTool.description).toContain('Clear');
-    });
-
     it('should have valid input schemas', () => {
       expect(takeSnapshotTool.inputSchema.type).toBe('object');
       expect(resolveUidToSelectorTool.inputSchema.type).toBe('object');

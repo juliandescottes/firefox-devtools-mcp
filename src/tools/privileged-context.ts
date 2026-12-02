@@ -63,12 +63,11 @@ export const evaluatePrivilegedScriptTool = {
       saveTo: {
         type: ['boolean', 'string'],
         description:
-          'Save the result to a file as JSON instead of returning it inline. Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.',
+          'Save the result to a file as JSON instead of returning it inline. A file path, a directory, or true (~/.firefox-mcp/output/).',
       },
       preview: {
         type: 'number',
-        description:
-          'Number of characters of the saved result to return inline as a preview when saveTo is used. Omit for no preview.',
+        description: 'With saveTo: characters to also return inline',
       },
     },
     required: ['function', 'context'],

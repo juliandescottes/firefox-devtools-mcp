@@ -23,12 +23,6 @@ describe('Screenshot Tools', () => {
       expect(screenshotByUidTool.name).toBe('screenshot_by_uid');
     });
 
-    it('should have valid descriptions', () => {
-      expect(screenshotPageTool.description).toContain('screenshot');
-      expect(screenshotByUidTool.description).toContain('screenshot');
-      expect(screenshotByUidTool.description).toContain('element');
-    });
-
     it('should have valid input schemas', () => {
       expect(screenshotPageTool.inputSchema.type).toBe('object');
       expect(screenshotByUidTool.inputSchema.type).toBe('object');

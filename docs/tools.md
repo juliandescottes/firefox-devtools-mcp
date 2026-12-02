@@ -95,7 +95,7 @@ Open new tab at URL. Returns tab index.
 Parameters:
 
 - `url` (string, required) - Target URL
-- `wait` (`none` | `interactive` | `complete`, optional) - When to return: 'none' (navigation started), 'interactive' (DOMContentLoaded), 'complete' (load event fired, including subresources). Omit for the default: 'interactive' for http/https/data/blob/file, 'none' for other schemes. Use 'complete' when the page must be fully loaded, e.g. before stopping a performance recording.
+- `wait` (`none` | `interactive` | `complete`, optional) - When to return: 'none' (started), 'interactive' (DOMContentLoaded, the default for web URLs) or 'complete' (load event).
 
 ### `navigate_page`
 
@@ -104,7 +104,7 @@ Navigate selected tab to URL.
 Parameters:
 
 - `url` (string, required) - Target URL
-- `wait` (`none` | `interactive` | `complete`, optional) - When to return: 'none' (navigation started), 'interactive' (DOMContentLoaded), 'complete' (load event fired, including subresources). Omit for the default: 'interactive' for http/https/data/blob/file, 'none' for other schemes. Use 'complete' when the page must be fully loaded, e.g. before stopping a performance recording.
+- `wait` (`none` | `interactive` | `complete`, optional) - When to return: 'none' (started), 'interactive' (DOMContentLoaded, the default for web URLs) or 'complete' (load event).
 
 ### `select_page`
 
@@ -112,9 +112,9 @@ Select active tab by index, URL, or title. Index takes precedence.
 
 Parameters:
 
-- `pageIdx` (number, optional) - Tab index (0-based, most reliable)
-- `url` (string, optional) - URL substring (case-insensitive)
-- `title` (string, optional) - Title substring (case-insensitive)
+- `pageIdx` (number, optional) - Tab index
+- `url` (string, optional) - URL substring
+- `title` (string, optional) - Title substring
 
 ### `close_page`
 
@@ -128,13 +128,13 @@ Parameters:
 
 _Read-only._
 
-Get the visible text of the page (document.body.innerText). Caps at maxLength (default 20000 chars); saveTo saves the full text to a file.
+Visible text of the page (innerText), up to maxLength chars.
 
 Parameters:
 
-- `maxLength` (number, optional) - Max characters to return inline (default: 20000). Ignored when saveTo is used.
-- `saveTo` (boolean | string, optional) - Save the full untruncated text to a file instead of returning it inline. Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.
-- `preview` (number, optional) - Number of characters of the saved text to return inline as a preview when saveTo is used. Omit for no preview.
+- `maxLength` (number, optional) - Max chars (default: 20000)
+- `saveTo` (boolean | string, optional) - Save the full text to a file instead. A file path, a directory, or true (~/.firefox-mcp/output/).
+- `preview` (number, optional) - With saveTo: characters to also return inline
 
 ## snapshot
 
@@ -144,18 +144,18 @@ Capture accessibility/DOM snapshots and resolve UIDs.
 
 _Read-only._
 
-Capture DOM snapshot with stable UIDs. A UID stays valid across snapshots until its element is removed or the page navigates. Output caps at maxLines (default 100); scope with selector or dump the full tree with saveTo.
+Page tree with element UIDs. A UID stays valid until its element is removed or the page navigates.
 
 Parameters:
 
 - `maxLines` (number, optional) - Max lines (default: 100)
-- `includeAttributes` (boolean, optional) - Include ARIA attributes (default: false)
+- `includeAttributes` (boolean, optional) - Include ARIA attributes
 - `includeText` (boolean, optional) - Include text (default: true)
 - `maxDepth` (number, optional) - Max tree depth
-- `includeAll` (boolean, optional) - Include all visible elements without relevance filtering. Useful for Vue/Livewire apps (default: false)
-- `selector` (string, optional) - CSS selector to scope snapshot to specific element (e.g., "#app")
-- `saveTo` (boolean | string, optional) - Save the complete snapshot text to a file (ignores maxLines) instead of returning it inline. Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.
-- `preview` (number, optional) - Number of characters of the saved output to return inline as a preview when saveTo is used. Omit for no preview.
+- `includeAll` (boolean, optional) - Include all visible elements, not only relevant ones
+- `selector` (string, optional) - CSS selector of the subtree to capture
+- `saveTo` (boolean | string, optional) - Save the full snapshot to a file instead. A file path, a directory, or true (~/.firefox-mcp/output/).
+- `preview` (number, optional) - With saveTo: characters to also return inline
 
 ### `resolve_uid_to_selector`
 
@@ -171,14 +171,14 @@ Parameters:
 
 _Read-only._
 
-Wait until text or an element matching a CSS selector is visible, or with gone until it disappears. Also searches open shadow roots and same-origin iframes.
+Wait until text or a CSS selector is visible, or with gone until it disappears.
 
 Parameters:
 
 - `text` (string, optional) - Visible text to wait for
 - `selector` (string, optional) - CSS selector to wait for
 - `gone` (boolean, optional) - Wait until it disappears (default: false)
-- `timeout` (number, optional) - Timeout in ms (default: 5000, max: 30000)
+- `timeout` (number, optional) - Timeout in ms (default: 5000)
 
 ### `clear_snapshot`
 
@@ -244,22 +244,22 @@ Parameters:
 
 ### `press_key`
 
-Press a single key, optionally with modifiers, to submit, dismiss, navigate or trigger a shortcut. Not for entering text: use fill_by_uid instead.
+Press one key, with optional modifiers. Not for entering text.
 
 Parameters:
 
-- `key` (string, required) - One key, optionally preceded by "+"-separated modifiers, such as "Escape", "Enter" or "ctrl+shift+t". Modifiers: ctrl, alt, shift, meta. Named keys: Enter, Return, NumpadEnter, Tab, Backspace, Delete, Insert, Space, Escape, Home, End, PageUp, PageDown, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, F1-F12, Numpad0-Numpad9, Clear, Pause, Help, Cancel, Semicolon, Equals, Add, Subtract, Multiply, Divide, Decimal, Separator. Anything else must be a single character. Any number of modifiers, but only one key.
-- `uid` (string, optional) - Focusable element UID from snapshot to focus before pressing (default: the already focused element)
+- `key` (string, required) - A key name or one character, with "+"-separated modifiers (ctrl, alt, shift, meta), e.g. "Enter", "ArrowDown", "ctrl+a"
+- `uid` (string, optional) - UID to focus first (default: the focused element)
 
 ### `type_text`
 
-Type text key by key into the focused element, optionally followed by a key such as Enter. Use fill_by_uid to set the value of a known input; use this for elements that only react to real typing, such as autocomplete fields and rich text editors. Reports the element that has focus afterwards, with its value.
+Type text key by key, for fields that need real typing (autocomplete, rich text). Otherwise use fill_by_uid.
 
 Parameters:
 
 - `text` (string, required) - Text to type
-- `uid` (string, optional) - Focusable element UID from snapshot to focus before typing (default: the already focused element)
-- `submitKey` (string, optional) - Key to press after the text, such as "Enter" or "Tab". Same syntax as press_key.
+- `uid` (string, optional) - UID to focus first (default: the focused element)
+- `submitKey` (string, optional) - Key to press after, e.g. "Enter"
 
 ## network
 
@@ -285,8 +285,8 @@ Parameters:
 - `sortBy` (`timestamp` | `duration` | `status`, optional) - Sort field (default: timestamp)
 - `detail` (`summary` | `min` | `full`, optional) - Detail level (default: summary)
 - `format` (`text` | `json`, optional) - Output format (default: text)
-- `saveTo` (boolean | string, optional) - Save matching requests to a file as JSON instead of returning them inline. Saves full untruncated headers by default; pass detail=summary or min for a lean form, or an explicit limit to cap how many are saved (default: all matching). Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.
-- `preview` (number, optional) - Number of characters of the saved output to return inline as a preview when saveTo is used. Omit for no preview.
+- `saveTo` (boolean | string, optional) - Save matching requests to a file as JSON instead of returning them inline. Saves full untruncated headers by default; pass detail=summary or min for a lean form, or an explicit limit to cap how many are saved (default: all matching). A file path, a directory, or true (~/.firefox-mcp/output/).
+- `preview` (number, optional) - With saveTo: characters to also return inline
 
 ### `get_network_request`
 
@@ -299,8 +299,8 @@ Parameters:
 - `id` (string, optional) - Request ID from list_network_requests
 - `url` (string, optional) - URL fallback (may match multiple)
 - `format` (`text` | `json`, optional) - Output format (default: text)
-- `saveTo` (boolean | string, optional) - Save the request details with full untruncated headers and bodies to a file as JSON instead of returning them inline (binary bodies are stored base64-encoded). Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.
-- `preview` (number, optional) - Number of characters of the saved output to return inline as a preview when saveTo is used. Omit for no preview.
+- `saveTo` (boolean | string, optional) - Save the request details with full untruncated headers and bodies to a file as JSON instead of returning them inline (binary bodies are stored base64-encoded). A file path, a directory, or true (~/.firefox-mcp/output/).
+- `preview` (number, optional) - With saveTo: characters to also return inline
 
 ### `set_network_cache`
 
@@ -329,8 +329,8 @@ Parameters:
 - `textContains` (string, optional) - Text filter (case-insensitive)
 - `source` (string, optional) - Filter by source
 - `format` (`text` | `json`, optional) - Output format (default: text)
-- `saveTo` (boolean | string, optional) - Save matching messages to a file in full (untruncated) instead of returning them inline. Saves all matching messages by default; pass an explicit limit to cap how many are saved. Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.
-- `preview` (number, optional) - Number of characters of the saved output to return inline as a preview when saveTo is used. Omit for no preview.
+- `saveTo` (boolean | string, optional) - Save matching messages to a file in full (untruncated) instead of returning them inline. Saves all matching messages by default; pass an explicit limit to cap how many are saved. A file path, a directory, or true (~/.firefox-mcp/output/).
+- `preview` (number, optional) - With saveTo: characters to also return inline
 
 ### `clear_console_messages`
 
@@ -346,23 +346,23 @@ Capture screenshots of the page or specific elements.
 
 _Read-only._
 
-Capture viewport screenshot as base64 PNG. Set fullPage for the whole scrollable document.
+Screenshot of the viewport, or the whole page with fullPage.
 
 Parameters:
 
-- `fullPage` (boolean, optional) - Capture the whole scrollable document (default: false)
-- `saveTo` (boolean | string, optional) - Save the screenshot to a file instead of returning it as image data in the response. Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.
+- `fullPage` (boolean, optional) - Capture the whole page
+- `saveTo` (boolean | string, optional) - Save to a file instead. A file path, a directory, or true (~/.firefox-mcp/output/).
 
 ### `screenshot_by_uid`
 
 _Read-only._
 
-Capture element screenshot by UID as base64 PNG.
+Screenshot of one element by UID.
 
 Parameters:
 
 - `uid` (string, required) - Element UID from snapshot
-- `saveTo` (boolean | string, optional) - Save the screenshot to a file instead of returning it as image data in the response. Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.
+- `saveTo` (boolean | string, optional) - Save to a file instead. A file path, a directory, or true (~/.firefox-mcp/output/).
 
 ## print
 
@@ -378,7 +378,7 @@ Parameters:
 
 - `landscape` (boolean, optional) - Use landscape orientation (default: false)
 - `background` (boolean, optional) - Print background colors and images (default: false)
-- `saveTo` (boolean | string, optional) - Where to save the PDF. Pass a file path, an existing directory (generated file inside), or true or omit it (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.
+- `saveTo` (boolean | string, optional) - Where to save the PDF. A file path, a directory, or true or omitted (~/.firefox-mcp/output/).
 
 ## downloads
 
@@ -388,12 +388,12 @@ Monitor and manage file downloads.
 
 _Read-only._
 
-List downloads tracked since startup, including status and saved file path.
+List downloads with status and file path.
 
 Parameters:
 
 - `status` (`in_progress` | `complete` | `canceled`, optional) - Filter by status
-- `urlContains` (string, optional) - URL filter (case-insensitive)
+- `urlContains` (string, optional) - URL substring
 - `limit` (number, optional) - Max downloads (default: 50)
 - `format` (`text` | `json`, optional) - Output format (default: text)
 
@@ -405,12 +405,12 @@ No parameters.
 
 ### `set_download_behavior`
 
-Control how downloads are handled: allow (save to a destination folder), deny (cancel), or reset to default. Avoids the native save-file dialog. Requires a recent Firefox.
+Allow downloads into a folder, deny them, or reset to the default. Avoids the save dialog.
 
 Parameters:
 
-- `behavior` (`allowed` | `denied` | `default`, required) - 'allowed' saves downloads to `downloadFolder`, 'denied' cancels them, 'default' resets to the browser default
-- `downloadFolder` (string, optional) - Path to the folder where downloads should be stored, created if missing. Only used for behavior='allowed', where it defaults to ~/.firefox-mcp/output/downloads. Relative paths resolve against the current working directory.
+- `behavior` (`allowed` | `denied` | `default`, required) - What to do with downloads
+- `downloadFolder` (string, optional) - Folder for allowed downloads (default: ~/.firefox-mcp/output/downloads)
 
 ## utilities
 
@@ -594,16 +594,16 @@ Evaluate arbitrary JavaScript in the page context.
 
 ### `evaluate_script`
 
-Run a JS function in the page and return its result. Prefer this for targeted reads (a value, text, computed style, whether an element exists) instead of a full take_snapshot. Use the UID interaction tools for clicking, typing, and filling.
+Run a JS function in the page and return its result. Good for targeted reads; use the UID tools to click and fill.
 
 Parameters:
 
 - `function` (string, required) - JS function string, e.g. () => document.title
-- `args` (array of object, optional) - UIDs to pass as function arguments, all from the same frame. With UIDs from an iframe, the function runs in that iframe.
+- `args` (array of object, optional) - UIDs passed as arguments, from one frame (the function runs in it)
 - `timeout` (number, optional) - Timeout in ms (default: 5000)
-- `sandbox` (string, optional) - Evaluate in an isolated sandbox realm with this name instead of the page realm. The sandbox shares the page DOM and keeps the native built-ins even where the page overrode them. Page-defined globals and expandos are invisible from the sandbox, and vice-versa. The same name reuses the same sandbox across calls; omit to evaluate in the page realm.
-- `saveTo` (boolean | string, optional) - Save the result to a file as JSON instead of returning it inline. Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.
-- `preview` (number, optional) - Number of characters of the saved result to return inline as a preview when saveTo is used. Omit for no preview.
+- `sandbox` (string, optional) - Run in a named sandbox that shares the DOM but not page globals
+- `saveTo` (boolean | string, optional) - Save the result as JSON to a file instead. A file path, a directory, or true (~/.firefox-mcp/output/).
+- `preview` (number, optional) - With saveTo: characters to also return inline
 
 ## debugging
 
@@ -715,8 +715,8 @@ Parameters:
 
 - `function` (string, required) - JS function string, e.g. () => Services.prefs.getBoolPref("foo")
 - `context` (string, required) - Privileged browsing context ID from list_privileged_contexts
-- `saveTo` (boolean | string, optional) - Save the result to a file as JSON instead of returning it inline. Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.
-- `preview` (number, optional) - Number of characters of the saved result to return inline as a preview when saveTo is used. Omit for no preview.
+- `saveTo` (boolean | string, optional) - Save the result to a file as JSON instead of returning it inline. A file path, a directory, or true (~/.firefox-mcp/output/).
+- `preview` (number, optional) - With saveTo: characters to also return inline
 
 ## bidi
 
@@ -732,5 +732,5 @@ Parameters:
 
 - `method` (string, required) - BiDi command name, e.g. browsingContext.getTree
 - `params` (object, optional) - Command parameters (default: {})
-- `saveTo` (boolean | string, optional) - Save the result to a file as JSON instead of returning it inline. Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.
-- `preview` (number, optional) - Number of characters of the saved result to return inline as a preview when saveTo is used. Omit for no preview.
+- `saveTo` (boolean | string, optional) - Save the result to a file as JSON instead of returning it inline. A file path, a directory, or true (~/.firefox-mcp/output/).
+- `preview` (number, optional) - With saveTo: characters to also return inline

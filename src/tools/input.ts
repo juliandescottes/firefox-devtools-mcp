@@ -149,8 +149,7 @@ export const uploadFileByUidTool = {
 
 export const pressKeyTool = {
   name: 'press_key',
-  description:
-    'Press a single key, optionally with modifiers, to submit, dismiss, navigate or trigger a shortcut. Not for entering text: use fill_by_uid instead.',
+  description: 'Press one key, with optional modifiers. Not for entering text.',
   annotations: {
     readOnlyHint: false,
   },
@@ -160,12 +159,11 @@ export const pressKeyTool = {
       key: {
         type: 'string',
         description:
-          'One key, optionally preceded by "+"-separated modifiers, such as "Escape", "Enter" or "ctrl+shift+t". Modifiers: ctrl, alt, shift, meta. Named keys: Enter, Return, NumpadEnter, Tab, Backspace, Delete, Insert, Space, Escape, Home, End, PageUp, PageDown, ArrowUp, ArrowDown, ArrowLeft, ArrowRight, F1-F12, Numpad0-Numpad9, Clear, Pause, Help, Cancel, Semicolon, Equals, Add, Subtract, Multiply, Divide, Decimal, Separator. Anything else must be a single character. Any number of modifiers, but only one key.',
+          'A key name or one character, with "+"-separated modifiers (ctrl, alt, shift, meta), e.g. "Enter", "ArrowDown", "ctrl+a"',
       },
       uid: {
         type: 'string',
-        description:
-          'Focusable element UID from snapshot to focus before pressing (default: the already focused element)',
+        description: 'UID to focus first (default: the focused element)',
       },
     },
     required: ['key'],
@@ -175,7 +173,7 @@ export const pressKeyTool = {
 export const typeTextTool = {
   name: 'type_text',
   description:
-    'Type text key by key into the focused element, optionally followed by a key such as Enter. Use fill_by_uid to set the value of a known input; use this for elements that only react to real typing, such as autocomplete fields and rich text editors. Reports the element that has focus afterwards, with its value.',
+    'Type text key by key, for fields that need real typing (autocomplete, rich text). Otherwise use fill_by_uid.',
   annotations: {
     readOnlyHint: false,
   },
@@ -188,13 +186,11 @@ export const typeTextTool = {
       },
       uid: {
         type: 'string',
-        description:
-          'Focusable element UID from snapshot to focus before typing (default: the already focused element)',
+        description: 'UID to focus first (default: the focused element)',
       },
       submitKey: {
         type: 'string',
-        description:
-          'Key to press after the text, such as "Enter" or "Tab". Same syntax as press_key.',
+        description: 'Key to press after, e.g. "Enter"',
       },
     },
     required: ['text'],

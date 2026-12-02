@@ -11,14 +11,13 @@ import type { McpToolResponse } from '../types/common.js';
 const SAVE_TO_SCHEMA = {
   type: ['boolean', 'string'],
   description:
-    'Save the screenshot to a file instead of returning it as image data in the response. Pass a file path, an existing directory (generated file inside), or true (generated file under ~/.firefox-mcp/output/). Relative paths resolve against the current working directory.',
+    'Save to a file instead. A file path, a directory, or true (~/.firefox-mcp/output/).',
 } as const;
 
 // Tool definitions
 export const screenshotPageTool = {
   name: 'screenshot_page',
-  description:
-    'Capture viewport screenshot as base64 PNG. Set fullPage for the whole scrollable document.',
+  description: 'Screenshot of the viewport, or the whole page with fullPage.',
   annotations: {
     readOnlyHint: true,
   },
@@ -27,7 +26,7 @@ export const screenshotPageTool = {
     properties: {
       fullPage: {
         type: 'boolean',
-        description: 'Capture the whole scrollable document (default: false)',
+        description: 'Capture the whole page',
       },
       saveTo: SAVE_TO_SCHEMA,
     },
@@ -36,7 +35,7 @@ export const screenshotPageTool = {
 
 export const screenshotByUidTool = {
   name: 'screenshot_by_uid',
-  description: 'Capture element screenshot by UID as base64 PNG.',
+  description: 'Screenshot of one element by UID.',
   annotations: {
     readOnlyHint: true,
   },
