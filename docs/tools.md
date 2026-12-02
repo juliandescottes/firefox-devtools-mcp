@@ -15,7 +15,7 @@ the Mozilla-internal build; the public package drops both.
 | ------------------------- | ----- | ---- | ----- | --------- | ------- | --- |
 | `pages`                   | 6     | yes  | yes   | yes       | yes     | yes |
 | `snapshot`                | 4     | yes  | yes   | yes       | yes     | yes |
-| `input`                   | 8     | yes  | yes   | yes       | yes     | yes |
+| `input`                   | 9     | yes  | yes   | yes       | yes     | yes |
 | `network`                 | 3     | -    | -     | yes       | yes     | yes |
 | `console`                 | 2     | -    | -     | yes       | yes     | yes |
 | `screenshot`              | 2     | yes  | yes   | yes       | yes     | yes |
@@ -260,6 +260,14 @@ Parameters:
 - `text` (string, required) - Text to type
 - `uid` (string, optional) - Focusable element UID from snapshot to focus before typing (default: the already focused element)
 - `submitKey` (string, optional) - Key to press after the text, such as "Enter" or "Tab". Same syntax as press_key.
+
+### `batch`
+
+Run several tool calls in order in one request, to save round trips. Use it when you already know each step's arguments (several clicks, fills or key presses on known UIDs). Stops at the first failure.
+
+Parameters:
+
+- `actions` (array of object, required) - Steps to run in order (1 to 20)
 
 ## network
 

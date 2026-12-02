@@ -19,15 +19,11 @@ import { FirefoxDevTools } from './firefox/index.js';
 import type { FirefoxLaunchOptions } from './firefox/types.js';
 import { buildToolset } from './tools/registry.js';
 import { errorResponse } from './utils/response-helpers.js';
-import {
-  changeLines,
-  changesBlock,
-  filledUids,
-  pageLines,
-  SETTLE_TOOLS,
-} from './utils/changes-report.js';
+import { changeLines, changesBlock, filledUids, pageLines } from './utils/changes-report.js';
 import type { PageBaseline } from './firefox/page-diff.js';
 import { buildPageView } from './utils/page-view.js';
+import { isInputCall, UNBATCHABLE_TOOLS } from './utils/batch.js';
+import type { ToolHandler } from './tools/module.js';
 import type { McpToolResponse } from './types/common.js';
 
 type Args = ReturnType<typeof parseArguments>;
@@ -44,6 +40,9 @@ export let args = {} as Args;
 
 // Global context (lazy initialized on first tool call)
 let firefox: FirefoxDevTools | null = null;
+// The tools of the toolset, for the steps of a batch.
+let registeredHandlers = new Map<string, ToolHandler>();
+let registeredUnavailable = new Set<string>();
 let nextLaunchOptions: FirefoxLaunchOptions | null = null;
 let existingFirefoxReconnectOptions: FirefoxLaunchOptions | null = null;
 // Warning generated during Firefox startup, surfaced in the first tool response.
@@ -51,6 +50,27 @@ let pendingWarning: string | null = null;
 // Whether the last connected session was restricted to a container. Kept after
 // a disconnect, as reconnecting to the same Firefox gives the same restriction.
 let restrictedSession = false;
+
+/**
+ * Run one step of a batch through the handler of its tool. The Changes block of the batch
+ * covers all its steps, so a step does not get its own.
+ */
+export async function runBatchStep(tool: string, args: unknown): Promise<McpToolResponse> {
+  const handler = registeredHandlers.get(tool);
+  if (!handler) {
+    return errorResponse(`Unknown tool: ${tool}`);
+  }
+  if (UNBATCHABLE_TOOLS.has(tool)) {
+    return errorResponse(`${tool} cannot run in a batch`);
+  }
+  if (registeredUnavailable.has(tool)) {
+    await getFirefox();
+    if (restrictedSession) {
+      return errorResponse(`${tool} is not available in a session restricted to a container.`);
+    }
+  }
+  return await handler(args);
+}
 
 /**
  * Add a Changes block to the response for what happened during the tool call, after
@@ -66,7 +86,9 @@ async function appendChanges(
   baseline: PageBaseline | null
 ): Promise<void> {
   try {
-    if (SETTLE_TOOLS.has(tool) && !result.isError) {
+    // The steps of a batch that ran before a failed one still changed the page.
+    const acted = isInputCall(tool, args) && (!result.isError || tool === 'batch');
+    if (acted) {
       await tracked.settle();
     }
     const entries = tracked.getChangesSince(mark);
@@ -79,7 +101,7 @@ async function appendChanges(
         ...changeLines({ tool, entries, contexts, selectedBefore, selectedAfter, pauses })
       );
     }
-    if (baseline && !result.isError && !tracked.getCurrentDialog()) {
+    if (baseline && acted && !tracked.getCurrentDialog()) {
       const diff = await tracked.diffPage(baseline).catch((error: unknown) => {
         logError('Error comparing the page after an input action', error);
         return null;
@@ -272,6 +294,8 @@ export async function run(
     enablePrivilegedContext: Boolean(args.enablePrivilegedContext),
     allowPrivileged,
   });
+  registeredHandlers = toolHandlers;
+  registeredUnavailable = unavailableInRestrictedSession;
   for (const warning of warnings) {
     log(warning);
   }
@@ -359,7 +383,7 @@ export async function run(
       const mark = tracked?.markChanges() ?? null;
       const selectedBefore = tracked?.getCurrentContextId() ?? null;
       const baseline =
-        tracked && mark !== null && SETTLE_TOOLS.has(name) && !tracked.getCurrentDialog()
+        tracked && mark !== null && isInputCall(name, args) && !tracked.getCurrentDialog()
           ? await tracked.capturePage().catch((error: unknown) => {
               logError('Error recording the page before an input action', error);
               return null;

@@ -125,7 +125,16 @@ export function changeLines(input: ChangesInput): string[] {
  * left out of the changed elements.
  */
 export function filledUids(tool: string, args: unknown): string[] {
-  const a = (args ?? {}) as { uid?: unknown; elements?: Array<{ uid?: unknown }> };
+  const a = (args ?? {}) as {
+    uid?: unknown;
+    elements?: Array<{ uid?: unknown }>;
+    actions?: Array<{ tool?: unknown; args?: unknown }>;
+  };
+  if (tool === 'batch' && Array.isArray(a.actions)) {
+    return a.actions.flatMap((step) =>
+      typeof step?.tool === 'string' ? filledUids(step.tool, step.args) : []
+    );
+  }
   if (tool === 'fill_by_uid' || tool === 'type_text') {
     return typeof a.uid === 'string' ? [a.uid] : [];
   }

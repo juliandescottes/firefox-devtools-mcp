@@ -4,9 +4,11 @@
  */
 
 import { successResponse, truncateText, TOKEN_LIMITS } from '../utils/response-helpers.js';
+import { BATCH_MAX_ACTIONS, type BatchStep } from '../utils/batch.js';
+import { SETTLE_TOOLS } from '../utils/changes-report.js';
 import { handleUidError } from '../utils/uid-helpers.js';
 import { defineModule, defineToolHandler, type ToolDefinition } from './module.js';
-import type { McpToolResponse } from '../types/common.js';
+import type { McpContentItem, McpToolResponse } from '../types/common.js';
 
 // Tool definitions
 export const clickByUidTool = {
@@ -436,6 +438,79 @@ export const handleTypeText = defineToolHandler<typeof typeTextTool>(
   }
 );
 
+export const batchTool = {
+  name: 'batch',
+  description:
+    "Run several tool calls in order in one request, to save round trips. Use it when you already know each step's arguments (several clicks, fills or key presses on known UIDs). Stops at the first failure.",
+  annotations: {
+    readOnlyHint: false,
+  },
+  inputSchema: {
+    type: 'object',
+    properties: {
+      actions: {
+        type: 'array',
+        description: `Steps to run in order (1 to ${BATCH_MAX_ACTIONS})`,
+        items: {
+          type: 'object',
+          properties: {
+            tool: { type: 'string', description: 'Tool name' },
+            args: { type: 'object', description: 'Arguments of that tool' },
+          },
+          required: ['tool'],
+        },
+      },
+    },
+    required: ['actions'],
+  },
+} as const satisfies ToolDefinition;
+
+export const handleBatch = defineToolHandler<typeof batchTool>(async function handleBatch(
+  args
+): Promise<McpToolResponse> {
+  const actions = args.actions as unknown[];
+  if (!Array.isArray(actions) || actions.length === 0 || actions.length > BATCH_MAX_ACTIONS) {
+    throw new Error(`actions must be an array of 1 to ${BATCH_MAX_ACTIONS} {tool, args} steps`);
+  }
+  const { runBatchStep, getFirefox } = await import('../index.js');
+  const content: McpContentItem[] = [];
+  let failed = false;
+
+  for (const [i, action] of actions.entries()) {
+    const step = action as BatchStep | null;
+    const tool = typeof step?.tool === 'string' ? step.tool : String(step?.tool);
+    const result = await runBatchStep(tool, step?.args ?? {});
+    content.push({
+      type: 'text',
+      text: `[${i + 1}/${actions.length}] ${tool}${result.isError ? ' failed' : ''}:`,
+    });
+    content.push(...result.content);
+    if (result.isError) {
+      failed = true;
+      if (i + 1 < actions.length) {
+        content.push({
+          type: 'text',
+          text: `Stopped at action ${i + 1}; the remaining ${actions.length - i - 1} action(s) did not run.`,
+        });
+      }
+      break;
+    }
+    // Later steps act on the page the earlier ones left, so let it settle first.
+    if (SETTLE_TOOLS.has(tool) && i + 1 < actions.length) {
+      await (await getFirefox()).settle();
+    }
+  }
+
+  const lastImage = content.map((c) => c.type).lastIndexOf('image');
+  const out = content.map(
+    (c, i): McpContentItem =>
+      c.type === 'image' && i !== lastImage
+        ? { type: 'text', text: '(image omitted: a batch returns only its last image)' }
+        : c
+  );
+  return failed ? { content: out, isError: true } : { content: out };
+}, false);
+
 export const module = defineModule({
   name: 'input',
   description:
@@ -449,5 +524,6 @@ export const module = defineModule({
     [uploadFileByUidTool, handleUploadFileByUid],
     [pressKeyTool, handlePressKey],
     [typeTextTool, handleTypeText],
+    [batchTool, handleBatch],
   ],
 });
