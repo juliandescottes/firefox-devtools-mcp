@@ -13,7 +13,8 @@ import type { McpContentItem, McpToolResponse } from '../types/common.js';
 // Tool definitions
 export const clickByUidTool = {
   name: 'click_by_uid',
-  description: 'Click element by UID. Set dblClick for double-click.',
+  description:
+    'Click element by UID. Set dblClick for double-click. When you already know the next steps, run them together with batch.',
   annotations: {
     readOnlyHint: false,
   },
@@ -53,7 +54,8 @@ export const hoverByUidTool = {
 
 export const fillByUidTool = {
   name: 'fill_by_uid',
-  description: 'Fill text input/textarea or pick a select option by UID.',
+  description:
+    'Fill text input/textarea or pick a select option by UID. When you already know the next steps, run them together with batch.',
   annotations: {
     readOnlyHint: false,
   },
@@ -97,7 +99,8 @@ export const dragByUidToUidTool = {
 
 export const fillFormByUidTool = {
   name: 'fill_form_by_uid',
-  description: 'Fill multiple form fields at once.',
+  description:
+    'Fill multiple form fields at once. When you already know the next steps, run them together with batch.',
   annotations: {
     readOnlyHint: false,
   },
@@ -441,7 +444,7 @@ export const handleTypeText = defineToolHandler<typeof typeTextTool>(
 export const batchTool = {
   name: 'batch',
   description:
-    "Run several tool calls in order in one request, to save round trips. Use it when you already know each step's arguments (several clicks, fills or key presses on known UIDs). Stops at the first failure.",
+    "Run several tool calls in order in one request, to save round trips. Use it when you already know each step's arguments (several clicks, fills or key presses on known UIDs). Stops at the first failure, and ends with what the steps changed, so it needs no read at the end.",
   annotations: {
     readOnlyHint: false,
   },

@@ -192,7 +192,7 @@ Interact with the page via UID-based clicks, typing, key presses, drag, and uplo
 
 ### `click_by_uid`
 
-Click element by UID. Set dblClick for double-click.
+Click element by UID. Set dblClick for double-click. When you already know the next steps, run them together with batch.
 
 Parameters:
 
@@ -209,7 +209,7 @@ Parameters:
 
 ### `fill_by_uid`
 
-Fill text input/textarea or pick a select option by UID.
+Fill text input/textarea or pick a select option by UID. When you already know the next steps, run them together with batch.
 
 Parameters:
 
@@ -227,7 +227,7 @@ Parameters:
 
 ### `fill_form_by_uid`
 
-Fill multiple form fields at once.
+Fill multiple form fields at once. When you already know the next steps, run them together with batch.
 
 Parameters:
 
@@ -263,7 +263,7 @@ Parameters:
 
 ### `batch`
 
-Run several tool calls in order in one request, to save round trips. Use it when you already know each step's arguments (several clicks, fills or key presses on known UIDs). Stops at the first failure.
+Run several tool calls in order in one request, to save round trips. Use it when you already know each step's arguments (several clicks, fills or key presses on known UIDs). Stops at the first failure, and ends with what the steps changed, so it needs no read at the end.
 
 Parameters:
 
